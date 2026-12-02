@@ -303,6 +303,13 @@ body{
 
 /* スクロールヒント */
 .scroll-hint{font-size:10px;color:var(--brown2);text-align:right;margin-bottom:4px;}
+
+.suri-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;}
+.suri-table th,.suri-table td{border:1px solid var(--pink3);padding:7px 3px;text-align:center;background:#fff;}
+.suri-table th{background:var(--pink2);color:var(--pink5);font-size:11px;}
+.suri-table .suri-max td:not(.suri-group){background:var(--pink2);color:var(--pink5);font-weight:700;}
+.suri-table .suri-group{background:var(--beige2);font-weight:700;}
+.suri-table tfoot td{background:var(--pink1);font-weight:700;}
 </style>
 </head>
 <body>
@@ -413,6 +420,13 @@ body{
             <li><span class="energy-label">スピード</span><span><span class="energy-val" id="stat-speed">―</span><span class="energy-sub" id="stat-speed-std"></span></span></li>
           </ul>
         </div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-title">数理法・十大主星別エネルギー</div>
+      <div class="sec-body" style="padding:8px;">
+        <table class="suri-table" id="suri-table"><thead><tr><th style="width:15%">五行</th><th style="width:13%">十干</th><th style="width:34%">十大主星</th><th style="width:18%">点数</th><th>合計</th></tr></thead><tbody></tbody><tfoot></tfoot></table>
+        <div id="suri-max" style="text-align:center;color:var(--pink5);font-weight:700;margin-top:8px;"></div>
       </div>
     </div>
     <div class="sec">
@@ -936,6 +950,23 @@ function rankGogyo(GG){
 }
 
 /* ===== メイン計算 ===== */
+
+function suriPoints(kans,shis){
+  const pts=Object.fromEntries(KAN.map(k=>[k,0]));
+  for(const k of kans) if(KAN.includes(k)) for(const shi of shis) pts[k]+=JN_PT[juNi(k,shi)]||0;
+  return pts;
+}
+function renderSuri(nk,kans,shis,groups,total){
+  const pts=suriPoints(kans,shis), max=Math.max(...Object.values(pts));
+  const table=document.getElementById('suri-table');
+  table.querySelector('tbody').innerHTML=KAN.map((k,i)=>{
+    const g=KGOGYO[i], first=i%2===0;
+    return `<tr class="${pts[k]===max?'suri-max':''}">${first?`<td class="suri-group" rowspan="2">${g}</td>`:''}<td>${k}</td><td>${juDai(nk,k)}</td><td>${pts[k]}</td>${first?`<td class="suri-group" rowspan="2">${groups[g]}</td>`:''}</tr>`;
+  }).join('');
+  table.querySelector('tfoot').innerHTML=`<tr><td colspan="3">総エネルギー</td><td colspan="2">${total}点</td></tr>`;
+  document.getElementById('suri-max').textContent='最高点：'+KAN.filter(k=>pts[k]===max).map(k=>juDai(nk,k)).join('・')+' '+max+'点';
+}
+
 function calc(){
   const bv=document.getElementById('bdate').value;
   if(!bv)return alert('生年月日を入力してください');
@@ -1046,6 +1077,8 @@ function calc(){
   const GG_stat={木:0,火:0,土:0,金:0,水:0};
   for(const k of allKanStat){const g=KGOGYO[KAN.indexOf(k)];if(!g)continue;for(const s of meishikiShiStat)GG_stat[g]+=(JN_PT[juNi(k,s)]||0);}
   const totalEnergy=Object.values(GG_stat).reduce((a,b)=>a+b,0);
+  renderSuri(nk,allKanStat,meishikiShiStat,GG_stat,totalEnergy);
+
   const gogyoVals=Object.values(GG_stat).filter(v=>v>0);
   const maxVal=gogyoVals.length>0?Math.max(...gogyoVals):0;
   const minVal=gogyoVals.length>0?Math.min(...gogyoVals):0;
